@@ -22,6 +22,7 @@ export const useThemeStore = create<themeState & themeActions>()(persist((set) =
 export type fieldTypes = "Text" | "Email" | 'Password' | 'TextArea' | 'Date' | 'DateTime' | 'Dropdown' | 'Checkbox' | 'Radio' | 'Toggle'
 
 export type fieldType = {
+    id:number
     fieldType: fieldTypes,
     fieldLabel: string | null,
     fieldName: string | null,
@@ -37,24 +38,37 @@ export type formState = {
     formVersion: number
 }
 export type formActions = {
-    updateForm: () => void
+    updateFormName: (name:string) => void,
+    addField:(field:fieldType)=>void,
+    updateField: (id: number, updatedField: Partial<fieldType>) => void
 
 }
 export const useFormStore = create<formState & formActions>()(persist((set) => ({
-
     formName: "new form",
     formVersion: 1,
     fields: [
-        {
-            fieldType: 'Text',
-            fieldRequired: true,
-            fieldLabel: 'Default Field',
-            fieldPlaceholder: "Some blank text",
-            fieldDefaultValue: 'Some blank text',
-            fieldName: 'defaultTextField'
-        }
+      {
+        id:0,
+        fieldType:'Text',
+        fieldRequired:true,
+        fieldLabel:'Default Field',
+        fieldPlaceholder:'Some blank text',
+        fieldDefaultValue:'Some blank text',
+        fieldName:'defaultTextField',
+      },
     ],
-    updateForm:()=> set((state: formState) => ({ }))
+    updateFormName:(name:string)=>set((state)=>({
+        formName:name,
+        formVersion:state.formVersion+1
+    })),
+    addField:(field:fieldType)=>set((state)=>({
+        fields:[...state.fields,field],
+        formVersion:state.formVersion+1
+    })),
+    updateField:(id:number,updatedField:Partial<fieldType>)=>set((state)=>({
+        fields:state.fields.map((field)=>field.id === id ? { ...field, ...updatedField } : field),
+        formVersion:state.formVersion+1
+    }))
 }),{
     name: 'form-state'
     }
