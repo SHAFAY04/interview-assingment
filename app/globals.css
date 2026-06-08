@@ -1,26 +1,37 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+:root.yellow-theme {
+  --color-bg: #FFF8E6;
+  --color-text: #3A2F0B;
+  --color-mainHeadings: #2E2406;
+  --color-secondaryHeadings: #6B5A1A;
+
+  --color-textFieldBg: #FFFDF6;
+  --color-textFieldText: #3A2F0B;
+
+  --color-borders: #F3E8C6;
+  --color-cards: #FFFFFF;
+  --color-secondaryCard: #fcf26d;
+  --color-heroBg: #FFE08A;
+
+  --color-button: #F5C84C;
+  --color-button-hover: #EAB308
+}
+:root.blue-theme {
+  --color-bg: #dbeafe;
+  --color-text: #1E293B;
+  --color-mainHeadings: #0F172A;
+  --color-secondaryHeadings: #334155;
+
+  --color-textFieldBg: #FFFFFF;
+  --color-textFieldText: #1E293B;
+
+  --color-borders: #3b82f6; 
+  --color-cards: #FFFFFF;
+  --color-secondaryCard:#dbeafe;
+  --color-heroBg: #a7cdff;
+
+  --color-button: #3B82F6;
+  --color-button-hover: #2563EB;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
