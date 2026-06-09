@@ -1,111 +1,213 @@
 "use client"
 import Card from '@/components/common/Card'
 import SecondaryHeading from '@/components/common/SecondaryHeading'
-import DashboardOrganism from '@/components/dashboard/DashboardOrganism'
 import React, { useEffect, useState } from 'react'
 import Text from '@/components/common/Text'
 import TextField from '@/components/common/TextField'
 import Button from '@/components/common/Button'
-import { PlusIcon, Upload } from 'lucide-react'
+import { LucideNotepadTextDashed, PlusIcon, Upload } from 'lucide-react'
 import {
   FormControl,
   InputLabel,
   MenuItem,
   Select
 } from "@mui/material"
-import { fieldTypes } from '@/components/common/store'
-
+import { fieldTypes, useCurrentFormStore, useFormsStore } from '@/components/common/store'
 
 export default function page() {
 
-  let [formName, setFormName] = useState('')
-  let [fieldType, setFieldType] = useState<fieldTypes>('Text')
-  let [fieldLabel, setFieldLabel] = useState('')
-  let [fieldName, setFieldName] = useState('')
-  let [fieldPlaceholder, setFieldPlaceholder] = useState('')
-  let [fieldDefaultValue, setFieldDefaultValue] = useState('')
-  let [fieldRequired, setFieldRequired] = useState(false)
-  let [fieldValidationRule, setFieldValidationRule] = useState('')
+  const {
+    formName,
+    fields,
+    updateFormName,
+    addField,
+    updateField
+  } = useCurrentFormStore()
+
   const [Err, setErr] = useState<string | null>(null)
-  let [fieldCount, setFieldCount] = useState(0)
 
-  //to pass into the button's Onclick
-  let incrementFieldCount = () => setFieldCount(fieldCount + 1)
+  // ADD FIEL
+  let incrementFieldCount = () => {
+    addField({
+      id: crypto.randomUUID(),
+      fieldType: "Text",
+      fieldLabel: "",
+      fieldName: "",
+      fieldPlaceholder: "",
+      fieldDefaultValue: "",
+      fieldRequired: false
+    })
+  }
 
+  let processFormSave = () => {
+    const { formId, formName, fields } = useCurrentFormStore.getState()
+  
+    const { forms, addForm, updateForm } = useFormsStore.getState()
+  
+    const existingForm = forms.find(f => f.formId === formId)
+  
+    if (!existingForm) {
+      const newForm = {
+        formId: formId === 'abc' ? crypto.randomUUID() : formId,
+        formName,
+        currentVersion: 1,
+        versions: [
+          {
+            version: 1,
+            fields,
+            createdAt: new Date().toISOString(),
+          },
+        ],
+      }
+  
+      addForm(newForm)
+      return
+    }
+  
+    //else we update the form because it probably exisits in the forms store
+    updateForm(formId, {
+      formName,
+      fields,
+    })
+  }
+  
   useEffect(() => {
-
     if (formName == "") {
       setErr("Form name cant be empty!")
+    } else {
+      setErr(null)
     }
+  }, [formName])
 
-  }, [formName, fieldCount])
-
-
-  return <>
+  return (
     <Card variant='primary'>
       <SecondaryHeading text='Form Builder' />
       <Text classname='mb-14' text='design your forms according to your needs!' />
 
-      {/*FIRST FORM NAME CARD */}
+      {/* FORM NAME */}
       <Card variant='secondary'>
         <div className='flex flex-row space-x-3'>
           <Text classname='mt-3' text='Enter your Form name:' />
-          <TextField onTextChange={setFormName} onChangeErrorReset={setErr} val='Form name here!' />
+          <TextField
+            onTextChange={updateFormName}
+            onChangeErrorReset={setErr}
+            val={formName}
+          />
         </div>
       </Card>
-      {/*DYNAMICALLY PRODUCED FORM FIELD CARDS */}
-      {Array.from({ length: fieldCount }).map((_, index) => (
-        <Card key={index} variant="secondary">
+
+      {/* DYNAMIC FIELDS  */}
+      {fields.map((field, index) => (
+        <Card key={field.id} variant="secondary">
           <div className="flex flex-row space-x-5">
-            <Text classname="" text="Choose a field:" />
-            {/* material ui dropdown here */}
+
+            <Text text="Choose a field:" />
+
+            {/* Field type */}
             <FormControl size="small" sx={{ minWidth: 200 }}>
               <InputLabel>Field Type</InputLabel>
 
               <Select
+                value={field.fieldType}
                 label="Field Type"
-                defaultValue=""
-                onChange={(e) => setFieldType(e.target.value as fieldTypes)}
+                onChange={(e) =>
+                  updateField(field.id, {
+                    fieldType: e.target.value as fieldTypes
+                  })
+                }
               >
-                <MenuItem value="text">Text</MenuItem>
-                <MenuItem value="email">Email</MenuItem>
-                <MenuItem value="password">Password</MenuItem>
-                <MenuItem value="textarea">Text Area</MenuItem>
-                <MenuItem value="date">Date</MenuItem>
-                <MenuItem value="datetime">Date Time</MenuItem>
-                <MenuItem value="dropdown">Dropdown</MenuItem>
-                <MenuItem value="checkbox">Checkbox</MenuItem>
-                <MenuItem value="radio">Radio Group</MenuItem>
-                <MenuItem value="toggle">Toggle</MenuItem>
+                <MenuItem value="Text">Text</MenuItem>
+                <MenuItem value="Email">Email</MenuItem>
+                <MenuItem value="Password">Password</MenuItem>
+                <MenuItem value="TextArea">Text Area</MenuItem>
+                <MenuItem value="Date">Date</MenuItem>
+                <MenuItem value="DateTime">Date Time</MenuItem>
+                <MenuItem value="Dropdown">Dropdown</MenuItem>
+                <MenuItem value="Checkbox">Checkbox</MenuItem>
+                <MenuItem value="Radio">Radio Group</MenuItem>
+                <MenuItem value="Toggle">Toggle</MenuItem>
               </Select>
             </FormControl>
-            {/* Field required dropdown */}
+
+            {/*required  */}
             <FormControl size="small" sx={{ minWidth: 150 }}>
               <InputLabel>Required</InputLabel>
 
               <Select
-                value={fieldRequired}
+                value={field.fieldRequired}
                 label="Required"
-                onChange={(e) => setFieldRequired(e.target.value === "true")}
+                onChange={(e) =>
+                  updateField(field.id, {
+                    fieldRequired: e.target.value === "true"
+                  })
+                }
               >
                 <MenuItem value="true">True</MenuItem>
                 <MenuItem value="false">False</MenuItem>
               </Select>
             </FormControl>
 
-            <TextField onTextChange={setFieldLabel} onChangeErrorReset={setErr} placeholder='Field Label here!' />
-            <TextField onTextChange={setFieldName} onChangeErrorReset={setErr} placeholder='Field name here!' />
-            <TextField onTextChange={setFieldPlaceholder} onChangeErrorReset={setErr} placeholder='Field placeholder here!' />
-            <TextField onTextChange={setFieldDefaultValue} onChangeErrorReset={setErr} placeholder='Field default value here!' />
-            <TextField onTextChange={setFieldValidationRule} onChangeErrorReset={setErr} placeholder='Field validation regexp here!' />
+            {/* text input */}
+            <TextField
+              val={field.fieldLabel || ""}
+              onTextChange={(val) =>
+                updateField(field.id, { fieldLabel: val })
+              }
+              onChangeErrorReset={setErr}
+              placeholder='Field Label here!'
+            />
+
+            <TextField
+              val={field.fieldName || ""}
+              onTextChange={(val) =>
+                updateField(field.id, { fieldName: val })
+              }
+              onChangeErrorReset={setErr}
+              placeholder='Field name here!'
+            />
+
+            <TextField
+              val={field.fieldPlaceholder || ""}
+              onTextChange={(val) =>
+                updateField(field.id, { fieldPlaceholder: val })
+              }
+              onChangeErrorReset={setErr}
+              placeholder='Field placeholder here!'
+            />
+
+            <TextField
+              val={field.fieldDefaultValue || ""}
+              onTextChange={(val) =>
+                updateField(field.id, { fieldDefaultValue: val })
+              }
+              onChangeErrorReset={setErr}
+              placeholder='Field default value here!'
+            />
+
           </div>
         </Card>
       ))}
-      {/*Button which basically triggers the increment and the useEffect */}
+
+      {/* buttons for new field and save form */}
       <div className='mt-8 flex space-x-5'>
-        <Button onClick={incrementFieldCount} Icon={PlusIcon} text='Add Field' />
-        <Button onClick={incrementFieldCount} Icon={Upload} text='Create Form' />
+        <Button
+          onClick={incrementFieldCount}
+          Icon={PlusIcon}
+          text='Add Field'
+        />
+
+        <Button
+          onClick={processFormSave}
+          Icon={Upload}
+          text='Save Form'
+        />
+        <Button
+          href='/forms'
+          Icon={LucideNotepadTextDashed}
+          text='List Forms'
+        />
       </div>
+
     </Card>
-  </>
+  )
 }
