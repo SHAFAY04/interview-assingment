@@ -5,7 +5,7 @@ import React, { useEffect, useState } from 'react'
 import Text from '@/components/common/Text'
 import TextField from '@/components/common/TextField'
 import Button from '@/components/common/Button'
-import { LucideNotepadTextDashed, PlusIcon, Upload } from 'lucide-react'
+import { LucideNotepadTextDashed, PlusIcon, Trash2, Upload } from 'lucide-react'
 import {
   FormControl,
   InputLabel,
@@ -14,19 +14,19 @@ import {
 } from "@mui/material"
 import { fieldTypes, useCurrentFormStore, useFormsStore } from '@/components/common/store'
 
-export default function page() {
+export default function HomeOrganism() {
 
   const {
     formName,
     fields,
     updateFormName,
     addField,
-    updateField
+    updateField,
+    removeField
   } = useCurrentFormStore()
 
   const [Err, setErr] = useState<string | null>(null)
 
-  // ADD FIEL
   let incrementFieldCount = () => {
     addField({
       id: crypto.randomUUID(),
@@ -35,17 +35,24 @@ export default function page() {
       fieldName: "",
       fieldPlaceholder: "",
       fieldDefaultValue: "",
-      fieldRequired: false
+      fieldRequired: false,
+      fieldValidationRegex: "",
+      fieldOptions: []
     })
   }
 
   let processFormSave = () => {
     const { formId, formName, fields } = useCurrentFormStore.getState()
-  
+
     const { forms, addForm, updateForm } = useFormsStore.getState()
-  
+
+    if (!formName.trim()) {
+      setErr("Form name can't be empty!")
+      return
+    }
+
     const existingForm = forms.find(f => f.formId === formId)
-  
+
     if (!existingForm) {
       const newForm = {
         formId: formId === 'abc' ? crypto.randomUUID() : formId,
@@ -59,18 +66,17 @@ export default function page() {
           },
         ],
       }
-  
+
       addForm(newForm)
       return
     }
-  
-    //else we update the form because it probably exisits in the forms store
+
     updateForm(formId, {
       formName,
       fields,
     })
   }
-  
+
   useEffect(() => {
     if (formName == "") {
       setErr("Form name cant be empty!")
@@ -78,6 +84,10 @@ export default function page() {
       setErr(null)
     }
   }, [formName])
+
+  // field types that support options
+  const hasOptions = (type: fieldTypes) =>
+    type === 'Dropdown' || type === 'Checkbox' || type === 'Radio'
 
   return (
     <Card variant='primary'>
@@ -94,19 +104,19 @@ export default function page() {
             val={formName}
           />
         </div>
+        {Err && <Text classname='text-red-500 mt-1' text={Err} />}
       </Card>
 
       {/* DYNAMIC FIELDS  */}
-      {fields.map((field, index) => (
+      {fields.map((field) => (
         <Card key={field.id} variant="secondary">
-          <div className="flex flex-row space-x-5">
+          <div className="flex flex-row flex-wrap gap-3 items-center">
 
-            <Text text="Choose a field:" />
+            <Text text="Field:" />
 
             {/* Field type */}
-            <FormControl size="small" sx={{ minWidth: 200 }}>
+            <FormControl size="small" sx={{ minWidth: 160 }}>
               <InputLabel>Field Type</InputLabel>
-
               <Select
                 value={field.fieldType}
                 label="Field Type"
@@ -129,10 +139,9 @@ export default function page() {
               </Select>
             </FormControl>
 
-            {/*required  */}
-            <FormControl size="small" sx={{ minWidth: 150 }}>
+            {/* Required */}
+            <FormControl size="small" sx={{ minWidth: 130 }}>
               <InputLabel>Required</InputLabel>
-
               <Select
                 value={field.fieldRequired}
                 label="Required"
@@ -147,49 +156,74 @@ export default function page() {
               </Select>
             </FormControl>
 
-            {/* text input */}
             <TextField
               val={field.fieldLabel || ""}
-              onTextChange={(val) =>
-                updateField(field.id, { fieldLabel: val })
-              }
+              onTextChange={(val) => updateField(field.id, { fieldLabel: val })}
               onChangeErrorReset={setErr}
-              placeholder='Field Label here!'
+              placeholder='Field Label'
             />
 
             <TextField
               val={field.fieldName || ""}
-              onTextChange={(val) =>
-                updateField(field.id, { fieldName: val })
-              }
+              onTextChange={(val) => updateField(field.id, { fieldName: val })}
               onChangeErrorReset={setErr}
-              placeholder='Field name here!'
+              placeholder='Field Name (key)'
             />
 
             <TextField
               val={field.fieldPlaceholder || ""}
-              onTextChange={(val) =>
-                updateField(field.id, { fieldPlaceholder: val })
-              }
+              onTextChange={(val) => updateField(field.id, { fieldPlaceholder: val })}
               onChangeErrorReset={setErr}
-              placeholder='Field placeholder here!'
+              placeholder='Placeholder'
             />
 
             <TextField
               val={field.fieldDefaultValue || ""}
-              onTextChange={(val) =>
-                updateField(field.id, { fieldDefaultValue: val })
-              }
+              onTextChange={(val) => updateField(field.id, { fieldDefaultValue: val })}
               onChangeErrorReset={setErr}
-              placeholder='Field default value here!'
+              placeholder='Default Value'
             />
+
+            {/* Validation Regex */}
+            {!hasOptions(field.fieldType) && field.fieldType !== 'Toggle' && field.fieldType !== 'Date' && field.fieldType !== 'DateTime' && (
+              <TextField
+                val={field.fieldValidationRegex || ""}
+                onTextChange={(val) => updateField(field.id, { fieldValidationRegex: val })}
+                onChangeErrorReset={setErr}
+                placeholder='Validation Regex (e.g. ^[A-Za-z]+$)'
+              />
+            )}
+
+            {/* Options — for Dropdown, Checkbox, Radio */}
+            {hasOptions(field.fieldType) && (
+              <TextField
+                val={(field.fieldOptions || []).join(', ')}
+                onTextChange={(val) =>
+                  updateField(field.id, {
+                    fieldOptions: val.split(',').map((s) => s.trim()).filter(Boolean)
+                  })
+                }
+                onChangeErrorReset={setErr}
+                placeholder='Options (comma separated)'
+                classname='min-w-[220px]'
+              />
+            )}
+
+            {/* Remove field */}
+            <button
+              type="button"
+              onClick={() => removeField(field.id)}
+              className="ml-2 p-2 rounded-md text-red-500 hover:bg-red-50 hover:cursor-pointer"
+            >
+              <Trash2 size={18} />
+            </button>
 
           </div>
         </Card>
       ))}
 
-      {/* buttons for new field and save form */}
-      <div className='mt-8 flex space-x-5'>
+      {/* buttons */}
+      <div className='mt-8 flex flex-wrap gap-4'>
         <Button
           onClick={incrementFieldCount}
           Icon={PlusIcon}
